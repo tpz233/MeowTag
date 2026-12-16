@@ -7,6 +7,11 @@ MeowTag 是一款 Windows 音乐标签编辑器。拖入一个专辑文件夹，
 
 [使用说明](#快速开始) · [文字导入](#从曲目表导入标签) · [联网匹配](#联网匹配) · [构建指南](BUILD.md) · [许可与致谢](#许可与致谢)
 
+
+在此感谢本编辑器图标作者B站@老鼠夫斯基（UID:2703990）对此图标的使用许可！
+
+在此感谢 [Replica0110 和 Lyrico-Plugins 的贡献者](https://github.com/Replica0110/Lyrico-Plugins)对本项目的启发！
+
 ## 快速开始
 
 1. 双击 `MeowTag-1.4.4.exe`。无需安装 Python、Node.js、curl 或插件。
