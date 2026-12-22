@@ -8,7 +8,7 @@
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install pytaglib==3.2.0 Pillow==13.0.0 tkinterdnd2==0.7.0 pyinstaller==6.22.3
 .\.venv\Scripts\python.exe prepare_runtime.py
-.\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm MeowTag-1.4.4.spec
+.\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm MeowTag-1.5.3.spec
 ~~~
 
 可执行文件位于 dist。将 EXE 复制到可写的本地位置即可运行。测试启动可传入 --smoke-test，--portable-test 还会向 LRCLIB 查询公开曲目 Yellow。源码中的 prepare_runtime.py 联网下载并校验官方 Windows Node.js 和 curl 包。两者的许可文本已包含在 licenses 中，无需将开发机运行环境和个人配置上传。源码包不含这两个大型可执行文件。
@@ -44,7 +44,11 @@ Copy-Item "$source\taglib-2.1.1.tar.gz","$source\utfcpp-4.0.8.tar.gz" build\cach
 & $py "$source\build_native_taglib.py"
 & $py -m pip install --force-reinstall --no-deps .
 Set-Location ..\..
-& $py -m PyInstaller --clean --noconfirm MeowTag-1.4.4.spec
+& $py -m PyInstaller --clean --noconfirm MeowTag-1.5.3.spec
 ~~~
 
 要调试或替换底层库，可以修改解压后的 TagLib 源码再用同一 CMake 配置构建，或将环境变量 TAGLIB_HOME 指向自行编译的安装目录后重新执行 pip 安装及打包。安装目录应提供 include 和 lib/tag.lib。修改版可以在本地重新打包使用，无需原发布者签名或密钥。
+
+## 界面依赖
+
+构建环境需要 pip install maliang==3.2.0 typing-extensions==4.16.0。不安装可选扩展。maliang 与 typing-extensions 的许可位于 licenses。

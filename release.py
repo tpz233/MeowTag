@@ -19,7 +19,7 @@ if not notes.is_file() or not re.fullmatch(
     sys.exit(f'请先编写 Update.MD，首行应为「# MeowTag {version} 更新说明」，并填写当版更新内容。')
 docs=['README.md','Update.MD','OPEN_SOURCE.md','THIRD_PARTY_NOTICES.md','BUILD.md']
 for file in docs:(dest/file).write_bytes(Path(file).read_bytes())
-files=docs[1:]+['pack_runtime.py','test_runtime.py','cell_editor.py','tracktext.py','textimport_ui.py','columns.py','test_import.py','check_about.py','plugins/README.md','prepare_runtime.py','portable.py','README.md','MeowTag.py','core.py','lyrics.py','sources.py','host.mjs','MeowTag.ico','test_loose.py',name+'.spec','test_search.py','test_all.py','release.py','plugins/LICENSE']
+files=docs[1:]+['modern_ui.py','match_config.py','match_settings_ui.py','test_settings.py','walkthrough.py','test_tour.py','test_151.py','drafts.py','discover.py','album_ui.py','pack_runtime.py','test_runtime.py','cell_editor.py','tracktext.py','textimport_ui.py','columns.py','test_import.py','check_about.py','plugins/README.md','prepare_runtime.py','portable.py','README.md','MeowTag.py','core.py','lyrics.py','sources.py','host.mjs','MeowTag.ico','test_loose.py',name+'.spec','test_search.py','test_all.py','release.py','plugins/LICENSE']
 dirs=[Path('licenses'),Path('third_party_sources')]+[p.parent for p in Path('plugins').glob('*/manifest.json')]+[Path('plugins/tools/plugin-devkit')]
 archive=dest/(name+'-source.zip')
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:

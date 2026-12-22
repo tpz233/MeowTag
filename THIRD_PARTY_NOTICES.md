@@ -1,4 +1,4 @@
-# MeowTag 1.4.4 第三方组件声明
+# MeowTag 1.5.3 第三方组件声明
 
 MeowTag 是独立开发的 Windows 音乐标签编辑器，与下列项目和音乐平台没有官方隶属或背书关系。第三方组件保留原作者的权利和许可。本文件用于标明来源和变更，许可范围以各组件随附的原文及有效授权为准。
 
@@ -50,4 +50,12 @@ Node.js 24.24.0 和 curl 8.24.0 作为独立程序随便携版提供，按需启
 
 ## 附图与第三方内容
 
-MeowTag.ico 由项目提供的猫咪图片经图像工具处理后生成。当前材料没有提供原图可再分发的授权证明。公开发布前需核实原图权利或换用权属清楚的图标。插件中的平台图标不属于 MeowTag 原创资源。
+MeowTag.ico 使用的小猫图标已获权利人授权用于 MeowTag。平台图标仍归各自权利人所有。
+
+## maliang 3.2.0
+
+按钮和匹配设置界面使用 https://github.com/Xiaokang2022/maliang ，MIT 许可。完整许可见 licenses/maliang-LICENSE.txt。
+
+## typing-extensions 4.16.0
+
+maliang 的类型兼容依赖。完整许可见 licenses/typing-extensions-LICENSE.txt。

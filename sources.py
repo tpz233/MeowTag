@@ -162,7 +162,8 @@ def search(src,q,cfg):
             if src=='PetitLyrics':identity=('lyric',str(x.get('lyric')))
             else:identity=x.get('id') or x.get('link') or (simple(x['title']),simple(x['artist']),simple(x['album']),dur,x.get('picUrl'))
             found.setdefault(str(identity),x)
-    run(orig_title,artist,album,'原始查询')
+    keyword=orig_title or album or artist
+    run(keyword, ' '.join(dict.fromkeys(v for v in (artist,q.get('circle')) if v and v!=keyword)),album,'原始查询')
     def good():
         return any('歌名' in x['basis'] and (not (artist or album) or '艺人' in x['basis'] or '专辑' in x['basis']) for x in found.values())
     if not good() and src not in ('PetitLyrics',) and not any('HTTP 429' in n or '业务码 429' in n for n in notes):
@@ -225,9 +226,9 @@ def imagebytes(url):
     picture(data)
     return data
 def song(p):
-    a,b,c,d,*_=info(p)
-    return dict(title=a or p.stem,artist=b,album=c,duration=round(d*1000))
-def applymatch(p,plan,cfg):
+    from discover import infer
+    return infer(p)
+def preparematch(plan,cfg):
     changes={};pic=None;warn=[]
     for k,(src,x) in plan.items():
         try:
@@ -250,8 +251,11 @@ def applymatch(p,plan,cfg):
                 pic=imagebytes(x['picUrl'])
         except Exception as e:warn.append(src+' '+str(e)[:100])
     if not changes and not pic:raise ValueError(' / '.join(warn) or '无可写内容')
+    return changes,pic,' / '.join(warn)
+def applymatch(p,plan,cfg):
+    changes,pic,warn=preparematch(plan,cfg)
     write(p,changes,pic,strip_totals="t" in plan)
-    return p,' / '.join(warn)
+    return p,warn
 
 
 # Strip only auxiliary labels at line starts, after timing marks or in TTML text.

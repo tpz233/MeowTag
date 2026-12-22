@@ -22,12 +22,12 @@ def run():
  b={x.cget('text'):x for x in children(w) if isinstance(x,ttk.Button)}
  table=next(x for x in children(w) if isinstance(x,ttk.Treeview))
  def check():
-    b['搜索'].invoke()
+    b['开始搜索'].invoke()
     for _ in range(200):
         app.update();time.sleep(.005)
-        if 'disabled' not in b['搜索'].state():break
-    print('error',list(map(str,errors)),'busy','disabled' in b['搜索'].state(),'status',[table.set(i,'title') for i in table.get_children()])
-    assert not errors and 'disabled' not in b['搜索'].state() and 'disabled' not in b['写入勾选结果'].state()
+        if 'disabled' not in b['开始搜索'].state():break
+    print('error',list(map(str,errors)),'busy','disabled' in b['开始搜索'].state(),'status',[table.set(i,'title') for i in table.get_children()])
+    assert not errors and 'disabled' not in b['开始搜索'].state() and 'disabled' not in b['写入勾选结果'].state()
     assert table.set('f2','title')=='1 条候选'
  check()
  assert [bool(table.set(i,'use')) for i in table.get_children()]==[False,True,False]

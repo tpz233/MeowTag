@@ -33,7 +33,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['numpy','psutil','threadpoolctl','yaml','charset_normalizer','defusedxml','typing_extensions'],
+    excludes=['numpy','psutil','threadpoolctl','yaml','charset_normalizer','defusedxml'],
     noarchive=False,
     optimize=0,
 )
@@ -45,7 +45,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='MeowTag-1.4.4',
+    name='MeowTag-1.5.3',
     icon='MeowTag.ico',
     debug=False,
     bootloader_ignore_signals=False,

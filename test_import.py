@@ -167,10 +167,6 @@ def test_app(samples):
         assert table.set('0','ARTIST')=='preview artist'
         button('↓ 下移').invoke();button('↑ 上移').invoke()
         assert m.info(ps[0])[2]=='old'
-        m.mb.askyesno=lambda *a,**kw:False
-        button('确认写入').invoke();pump()
-        assert app.grab_current()==win and m.info(ps[0])[0]!='フラッシュラヴ'
-        m.mb.askyesno=lambda *a,**kw:True
         button('确认写入').invoke();pump()
         expected=parse(credits)
         expected[0].update(ARTIST='preview artist',DISCNUMBER='3')
@@ -189,8 +185,7 @@ def test_app(samples):
         app.scan(more);pump()
         app.all();pump()
         assert len(app.sel)==15
-        app.online();pump()
-        button('从文字中导入').invoke();pump()
+        button('文字导入…').invoke();pump()
         win=app.grab_current()
         next(x for x in walk(win) if isinstance(x,m.tk.Text)).insert('1.0',wrapped.replace(':','：'))
         button('识别并预览').invoke();pump()

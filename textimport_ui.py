@@ -12,7 +12,7 @@ def open_import(app,parent,paths):
     win.geometry(f'{min(win.winfo_screenwidth()-60,int(1110*app.dpi))}x{min(win.winfo_screenheight()-110,int(610*app.dpi))}')
     def cancel():
         win.destroy()
-        parent.grab_set()
+        if parent is not app:parent.grab_set()
     win.protocol('WM_DELETE_WINDOW',cancel)
     def button(frame,label,action,primary=False,side='left'):
         b=ttk.Button(frame,text=label,command=action,style='Go.TButton' if primary else 'TButton')
@@ -123,13 +123,10 @@ def open_import(app,parent,paths):
         def confirm():
             if not cells.finish(keep_invalid=True):return
             plans={p:{k:[v] for k,v in slots[i][0].items() if v} for i,p in enumerate(paths) if enabled[i] and slots[i][0]}
-            if not plans or not messagebox.askyesno('确认写入',f'将覆盖 {len(plans)} 个文件中的非空预览字段。空白字段和未勾选文件保持原样。继续吗？',parent=win):return
-            if not app.discard():return
-            def apply(p):
-                write(p,plans[p])
-                return p
-            win.destroy();parent.destroy()
-            app.run('文字导入',list(plans),apply)
+            if not plans:return messagebox.showinfo("无法写入","请勾选至少一行包含有效标签的曲目",parent=win)
+            if app.apply_plans({p:(fields,None) for p,fields in plans.items()},win):
+                win.destroy()
+                if parent is not app:parent.destroy()
         save=button(bottom,'确认写入',confirm,True,'right')
         button(bottom,'取消',cancel,side='right')
         button(bottom,'返回文字',back)

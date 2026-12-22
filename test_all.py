@@ -18,7 +18,8 @@ def test():
     if src=='Spotify':raise ValueError('offline')
     return [dict(q,rating={'QQ 音乐':99,'Binimum':100}.get(src,95),album=src)]
  M.search=fake
- M.applymatch=lambda p,plan,cfg:written.append({k:x[0] for k,x in plan.items()})
+ M.preparematch=lambda plan,cfg:({k:x[0] for k,x in plan.items()},None,'')
+ app.apply_plans=lambda plans,win:written.append(next(iter(plans.values()))[0]) or True
  app.run=lambda name,paths,fn:[fn(p) for p in paths]
  app.sel=[Path('test.mp3')]
  app.online();app.update()
@@ -26,6 +27,7 @@ def test():
  combos=[w for w in children(win) if isinstance(w,t.Combobox)]
  buttons={w.cget('text'):w for w in children(win) if isinstance(w,t.Button)}
  tree=next(w for w in children(win) if isinstance(w,t.Treeview))
+ combos=combos[:3]
  assert len(combos)==3
  for k,w in zip('tlc',combos):
     assert '全部' in w['values']
@@ -34,11 +36,11 @@ def test():
  def start(opt):
     calls.clear()
     for cb,x in zip(combos,opt):cb.set(x)
-    buttons['搜索'].invoke()
+    buttons['开始搜索'].invoke()
     for _ in range(500):
         app.update();time.sleep(.005)
-        if 'disabled' not in buttons['搜索'].state():break
-    assert 'disabled' not in buttons['搜索'].state()
+        if 'disabled' not in buttons['开始搜索'].state():break
+    assert 'disabled' not in buttons['开始搜索'].state()
     assert len(calls)==len(set(calls))
     return {tree.item(i,'text'):i for i in tree.get_children('f0')}
  a=start(['全部','不匹配','不匹配']);assert set(calls)==set(choices('t'))
