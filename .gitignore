@@ -1,7 +1,0 @@
-# Local build output
-.venv/
-build/
-dist/
-runtime/
-__pycache__/
-*.py[cod]
