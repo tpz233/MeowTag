@@ -23,20 +23,15 @@ func (a *app) editor() {
 		ui.Text(func() string { return fmt.Sprintf("选中 %d 首", a.sel.Len()) }).Style(muted)
 	})
 	ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Overflow(s.Scroll), s.Gap(8)).Children(func() {
-		ui.Row().Style(row).Children(func() {
-			size := func() float32 { return max(110, min(a.pane.Get(), a.ctx.Size().Get().Width-730)-142) }
+		ui.Row().Style(row, s.Justify(s.Center)).Children(func() {
+			size := func() float32 { return max(140, min(a.pane.Get(), a.ctx.Size().Get().Width-570)-82) }
 			ui.Column().Style(s.Width(size), s.Height(size), s.Align(s.Center), s.Justify(s.Center), s.Radius(9), s.Overflow(s.Clip), s.Background(soft)).PopoverMenu(func(m *ui.Menu) {
 				disabled := a.busy.Peek() || a.sel.PeekLen() == 0
 				m.Item("替换封面").Disabled(disabled).OnClick(a.filePic)
 				m.Item("导出封面").Disabled(disabled).OnClick(func() { a.action(5) })
 				m.Item("移除封面").Disabled(disabled).OnClick(func() { a.action(3) })
 			}).Children(a.art)
-			ui.Column().Style(s.Gap(6), s.Width(106)).Children(func() {
-				none := func() bool { return a.sel.Len() == 0 || a.busy.Get() }
-				ui.Button("替换封面").Disabled(none).OnClick(a.filePic).Style(s.Width(s.Fill))
-				ui.Button("移除封面").Disabled(none).OnClick(func() { a.action(3) }).Style(s.Width(s.Fill))
-				ui.Button("歌词与扩展").Disabled(none).OnClick(a.extra).Style(s.Width(s.Fill))
-			})
+
 		})
 		ui.Dynamic(func() {
 			a.rev.Get()
@@ -69,7 +64,7 @@ func (a *app) editor() {
 					}
 				}
 				ui.Row().Style(row, s.Width(224)).Children(func() {
-					ui.Text(k).Style(muted, s.Width(65))
+					ui.Text(k).Style(muted, s.Width(func() float32 { return max(65, fontDIP.Get()*5+2) }))
 					v := ui.NewSignal(val)
 					hint := ""
 					if mixed {
@@ -108,7 +103,7 @@ func (a *app) title(t string) {
 }
 func (a *app) guide() {
 	a.pop(func() {
-		a.title("MeowTag 1.6.0  ·  使用指南")
+		a.title("MeowTag 1.6.1  ·  使用指南")
 		for _, x := range []string{"01   添加文件夹会追加曲目，拖入音乐会替换列表。拖入图片可暂存封面。", "02   空白拖选，拖行排序，Ctrl 追加，Shift 连选，左侧修改共同字段。双击表格只修改当前行。", "03   Enter 确认，Esc 取消。Ctrl+X 或 Ctrl+Z 撤销，Ctrl+Y 反撤销。", "04   Ctrl+M 搜索。发送关键词到启用的来源，选候选后才会下载图片或歌词。", "05   Ctrl+S 保存所选，Ctrl+Shift+S 保存全部。已保存的修改不能撤销。", "06   写入前请备份重要文件并预留空间。多值使用空格、竖线、空格分隔。", "07   文字导入与分项应用先暂存，全部写入直接保存。WebP 和 BMP 封面转为 PNG。"} {
 			ui.Text(x)
 		}
@@ -202,7 +197,7 @@ func (a *app) extra() {
 		})
 		ui.Text("自定义字段   /   每行 KEY=值，修改将替换所选曲目的自定义字段集合").Style(muted)
 		ui.TextArea(v[1]).Style(input, s.Height(100))
-		ui.PrimaryButton("暂存修改").OnClick(func() {
+		primaryAction("暂存修改").OnClick(func() {
 			a.change(items, func(t *song) {
 				for i := range 2 {
 					if v[i].Peek() != before[i] {
@@ -345,7 +340,7 @@ func (a *app) rename() {
 		ui.Row().Style(row).Children(func() {
 			ui.Text("推荐方案").Style(muted)
 			for _, preset := range renamePresets {
-				ui.Button(preset).OnClick(func() { v.Set(preset) }).Style(s.Padding(6, 7), s.FontSize(12))
+				ui.Button(preset).OnClick(func() { v.Set(preset) }).Style(s.Padding(6, 7), scaledFont(12))
 			}
 		})
 		ui.Column().Style(s.Background(soft), s.Radius(8), s.Padding(10, 12), s.Gap(8), s.Width(s.Fill)).Children(func() {
@@ -353,7 +348,7 @@ func (a *app) rename() {
 			for group := range 2 {
 				ui.Row().Style(row).Children(func() {
 					for _, key := range renameIDs[group*8 : group*8+8] {
-						ui.Text(renameField(key)).Selectable().Style(s.Width(0), s.Grow(1), s.FontSize(13), s.TextColor(s.Palette.Text))
+						ui.Text(renameField(key)).Selectable().Style(s.Width(0), s.Grow(1), scaledFont(13), s.TextColor(s.Palette.Text))
 					}
 				})
 			}
@@ -368,7 +363,7 @@ func (a *app) rename() {
 			ui.Text(func() string { return filepath.Base(t.Path) + "    →    " + nameFor(t, v.Get()) }).Style(line)
 		}).SelectMany(selection).DragSelect().RowHeight(32).Style(s.Height(min(300, a.ctx.Size().Get().Height-410)), s.Width(s.Fill))
 		ui.Text("未选中预览行时处理全部，拖选后只重命名高亮行。").Style(muted)
-		ui.PrimaryButton("确认重命名").OnClick(func() {
+		primaryAction("确认重命名").OnClick(func() {
 			pattern := v.Peek()
 			var jobs []*song
 			for _, t := range items {

@@ -377,13 +377,17 @@ func TestPointerFrames(t *testing.T) {
 	a := current
 	var list []*song
 	for i := range 6 {
-		v := fields{fmt.Sprintf("Drag %d", i)}
+		v := fields{fmt.Sprintf("Drag %d", i), "Test Artist"}
 		list = append(list, &song{Path: fmt.Sprintf("%02d.drag.flac", i), Values: v, Original: v})
 	}
 	a.ctx.Post(func() { a.all.Set(list); a.sel.Replace(list[0]) })
 	w.Frame()
-	r, _ := w.Find("Drag 0")
-	end, _ := w.Find("Drag 3")
+	// Use the title column for both endpoints. The caption includes the artist.
+	r, ok := w.Find("Drag 0")
+	end, found := w.Find("Drag 3")
+	if !ok || !found || r.Y < captionHeight || r.X != end.X {
+		t.Fatal("missing drag rows", r, end)
+	}
 	w.PressButton(r.Center(), 0, 1)
 	w.MoveTo(end.Center())
 	w.ReleaseButton(end.Center(), 0)

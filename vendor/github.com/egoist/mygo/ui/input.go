@@ -460,6 +460,10 @@ func (e *engine) event(ev platform.SurfaceEvent) bool {
 	if len(e.afterEvent) > 0 {
 		defer e.runAfterEvent()
 	}
+	if ev.Kind == platform.PointerZoom && e.ctrlZoom != nil && Modifiers(ev.Mods) == Ctrl && ev.Scale > 0 {
+		e.ctrlZoom(0, ev.Scale)
+		return true
+	}
 	switch ev.Kind {
 	case platform.PointerDown:
 		e.byFinger = ev.Touch
@@ -516,6 +520,10 @@ func (e *engine) event(ev platform.SurfaceEvent) bool {
 		e.endPress()
 	case platform.PointerScroll:
 		e.setMods(Modifiers(ev.Mods))
+		if e.ctrlZoom != nil && Modifiers(ev.Mods) == Ctrl && ev.DY != 0 {
+			e.ctrlZoom(ev.DY, 0)
+			return true
+		}
 		e.wheel = ScrollEvent{X: float32(ev.X), Y: float32(ev.Y), DX: float32(ev.DX), DY: float32(ev.DY),
 			Precise: ev.Precise, Momentum: ev.Momentum, Phase: ScrollPhase(ev.Phase), Mods: Modifiers(ev.Mods)}
 		took, sideways := e.scroll(Point{float32(ev.X), float32(ev.Y)}, float32(ev.DX), float32(ev.DY), ev.Precise)
@@ -1946,3 +1954,7 @@ func (e *engine) takesAt(id nodeID, p Point, r Rect) bool {
 	}
 	return x.more.in.takes(p, r)
 }
+
+// OnCtrlZoom intercepts Ctrl+wheel before scrolling children or overlays.
+// Windows reports fractional Ctrl-wheel input as a pinch scale.
+func (c *Context) OnCtrlZoom(fn func(dy, scale float64)) { c.e.ctrlZoom = fn }

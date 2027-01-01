@@ -61,7 +61,7 @@ try {
         Invoke-CheckedCommand $GoExe @("vet", "-mod=vendor", "-buildvcs=false", "./...")
         Invoke-CheckedCommand $GoExe @("test", "-mod=vendor", "-buildvcs=false", "-count=1", "./...")
     }
-    if (!$Output) { $Output = Join-Path $PSScriptRoot "dist\MeowTag-1.6.0.exe" }
+    if (!$Output) { $Output = Join-Path $PSScriptRoot "dist\MeowTag-1.6.1.exe" }
     $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Output) | Out-Null
     Invoke-CheckedCommand $GoExe @("build", "-mod=vendor", "-trimpath", "-buildvcs=false", "-ldflags", "-H windowsgui -s -w -extldflags=-static", "-o", $Output, ".")

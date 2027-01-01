@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/egoist/mygo/style"
+import (
+	"github.com/egoist/mygo/style"
+	"time"
+)
 
 // Scrollbar is the scroll bar of a view that scrolls itself rather than
 // through a scroll container, as a code editor or a terminal does, laid
@@ -338,10 +341,11 @@ func scrollThumb(pos, track, view, content, offset, minLength, maxLengthRatio, i
 // barConf is how a scroll container's bars show (nodeExt.bars): nil for
 // as the theme says, on hover, on both axes.
 type barConf struct {
-	style *ScrollbarStyle
-	inset style.Edges
-	hide  uint8
-	keep  bool
+	horizontal *horizontalFade
+	style      *ScrollbarStyle
+	inset      style.Edges
+	hide       uint8
+	keep       bool
 }
 
 const (
@@ -664,11 +668,12 @@ func (p *Painter) scrollbars(id nodeID, box Rect, xe *nodeExt, alpha float32) {
 	if !shown && (e.touch == nil || !e.lastTouch) {
 		flash = e.barFlashAlpha(id)
 	}
-	if e.touch == nil && !shown && flash <= 0 {
+	fade := xe.scroll.horizontalFade()
+	if e.touch == nil && !shown && flash <= 0 && fade == nil {
 		return
 	}
 	// Where fingers are, a mouse or a trackpad over it shows the bars too.
-	touch := e.touch != nil && !shown && flash <= 0
+	touch := e.touch != nil && !shown && flash <= 0 && (fade == nil || e.lastTouch)
 	var shift Point
 	if p.layerOf != 0 || p.copying {
 		abs := e.absRect(id)
@@ -699,12 +704,25 @@ func (p *Painter) scrollbars(id nodeID, box Rect, xe *nodeExt, alpha float32) {
 		st.Hover = st.Hover.Alpha(flash)
 		st.Active = st.Active.Alpha(flash)
 	}
+	var horizontalAlpha float32
+	if fade != nil && !touch {
+		if g.horizontal {
+			horizontalAlpha = p.horizontalVisibility(id, fade)
+		}
+		if !shown && flash <= 0 {
+			g.vertical = false
+		}
+	}
 	if st.Track.A > 0 {
 		if g.vertical {
 			p.Fill(g.vTrack, st.Track, 0)
 		}
 		if g.horizontal {
-			p.Fill(g.hTrack, st.Track, 0)
+			track := st.Track
+			if fade != nil && !touch {
+				track = g.style.Track.Alpha(horizontalAlpha)
+			}
+			p.Fill(g.hTrack, track, 0)
 		}
 	}
 	// Hover colors the bar the pointer is over, and both while kept, as
@@ -735,7 +753,15 @@ func (p *Painter) scrollbars(id nodeID, box Rect, xe *nodeExt, alpha float32) {
 		p.scrollThumbFill(v, false, grow && dragV, vc, st.Radius)
 	}
 	if g.horizontal {
-		p.scrollThumbFill(g.h, true, grow && dragH, hc, st.Radius)
+		if fade != nil && !touch {
+			hc = g.style.Hover.Alpha(horizontalAlpha)
+			if dragH {
+				hc = g.style.Active.Alpha(horizontalAlpha)
+			}
+		}
+		if hc.A > 0 {
+			p.scrollThumbFill(g.h, true, grow && dragH, hc, st.Radius)
+		}
 	}
 }
 
@@ -786,6 +812,12 @@ func (e *engine) overBars(p Point) {
 		e.mark(old, dirtyPaint)
 	}
 	e.barOver, e.barOverAxis = id, axis
+	if axis == 2 {
+		if f := e.ext[id].scroll.horizontalFade(); f != nil {
+			// Even a quick pass gets a chance to finish fading in.
+			f.until = e.time().Add(f.duration())
+		}
+	}
 	if id != 0 {
 		e.mark(id, dirtyPaint)
 	}
@@ -976,4 +1008,68 @@ func (e *engine) barsHover(id nodeID) {
 	if e.overflowing(id) {
 		e.mark(id, dirtyPaint)
 	}
+}
+
+// FadeHorizontalBar reveals a virtual list's horizontal thumb on track
+// hover, drag and sideways scrolling. The vertical bar keeps its policy.
+func (el Element) FadeHorizontalBar(duration func() time.Duration) Element {
+	if id := el.node(); id != 0 {
+		el.c.e.barsOf(id).horizontal = &horizontalFade{duration: duration}
+	}
+	return el
+}
+
+type horizontalFade struct {
+	duration     func() time.Duration
+	until, start time.Time
+	from, target float32
+	span         time.Duration
+}
+
+func (s *scrollExt) horizontalFade() *horizontalFade {
+	if s == nil || s.bars == nil {
+		return nil
+	}
+	return s.bars.horizontal
+}
+func (f *horizontalFade) opacity(now time.Time) float32 {
+	if f.span <= 0 || now.Sub(f.start) >= f.span {
+		return f.target
+	}
+	t := max(0, float32(now.Sub(f.start))/float32(f.span))
+	return f.from + (f.target-f.from)*t*t*(3-2*t)
+}
+func (p *Painter) horizontalVisibility(id nodeID, f *horizontalFade) float32 {
+	e := p.e
+	now := e.time()
+	if p.copying {
+		return f.opacity(now)
+	}
+	hover := e.pointerIn && e.barOver == id && e.barOverAxis == 2 && e.hovers(id)
+	drag := e.barDrag.id == id && e.barDrag.horizontal
+	target := float32(0)
+	if hover || drag || now.Before(f.until) {
+		target = 1
+	}
+	duration := f.duration()
+	if e.reduceMotion || e.animationsDisabled {
+		duration = 0
+	}
+	if f.target != target || f.span != duration {
+		f.from = f.opacity(now)
+		f.start, f.target, f.span = now, target, duration
+	}
+	alpha := f.opacity(now)
+	// Child painting can leave the painter pointing at the last row.
+	// Schedule the container itself, only while fading or until a hold ends.
+	old := p.at
+	p.at = id
+	if alpha != target {
+		p.AnimationFrame()
+	}
+	if !hover && !drag && now.Before(f.until) {
+		p.RepaintAfter(f.until.Sub(now))
+	}
+	p.at = old
+	return alpha
 }

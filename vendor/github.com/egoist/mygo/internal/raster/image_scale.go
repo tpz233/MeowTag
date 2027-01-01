@@ -34,8 +34,15 @@ func imageEdge(start, end, center float32) float32 {
 
 // scaledImage hoists sampling coordinates and coverage for square-corner images.
 func (r *renderer) scaledImage(op *scene.Op, opacity, sx, sy float32, x0, y0, x1, y1 int) bool {
+	// White tint only scales premultiplied RGBA by its alpha. Keep
+	// crossfades on the same bilinear row-cache path as opaque images.
+	tint := op.Color
+	if tint.R == 255 && tint.G == 255 && tint.B == 255 {
+		opacity *= float32(tint.A) / 255
+		tint = scene.Color{}
+	}
 	n := x1 - x0
-	if n < 32 || n > 8192 || y1-y0 < 8 || op.Pixelated || op.Grayscale || op.Color != (scene.Color{}) ||
+	if n < 32 || n > 8192 || y1-y0 < 8 || op.Pixelated || op.Grayscale || tint != (scene.Color{}) ||
 		!(opacity > 0 && opacity <= 1) {
 		return false
 	}

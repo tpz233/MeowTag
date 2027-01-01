@@ -2,8 +2,9 @@ package main
 
 /*
 #cgo CXXFLAGS: -std=c++17 -DTAGLIB_STATIC -I${SRCDIR}/native/include/taglib
-#cgo LDFLAGS: -L${SRCDIR}/native/lib -ltag -lz -lstdc++ -static
+#cgo LDFLAGS: -L${SRCDIR}/native/lib -ltag -lz -lstdc++ -lwindowscodecs -lole32 -static
 #include <stdlib.h>
+int mt_preview(unsigned char*,unsigned,unsigned char*,unsigned,unsigned);
 typedef struct Media Media;
 Media* mt_open(const wchar_t*,int*);
 void mt_close(Media*);
@@ -364,4 +365,8 @@ func call(op string, a []*song, text string, out any) error {
 		return errors.New("无效操作")
 	}
 	return nil
+}
+
+func jpegPreview(data, pix []byte, w, h int) bool {
+	return C.mt_preview((*C.uchar)(&data[0]), C.uint(len(data)), (*C.uchar)(&pix[0]), C.uint(w), C.uint(h)) != 0
 }

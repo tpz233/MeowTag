@@ -81,7 +81,7 @@ func (a *app) pairList(rows []*pairRow, back func()) {
 				})
 				for j, n := range []string{"↑", "↓"} {
 					i := positions[r] + j*2 - 1
-					ui.Button(n).Style(s.Width(34), s.Padding(4, 0), s.TextColor(s.Palette.Text), s.FontSize(16)).Disabled(i < 0 || i >= len(rows)).OnClick(func() {
+					ui.Button(n).Style(s.Width(34), s.Padding(4, 0), s.TextColor(s.Palette.Text), scaledFont(16)).Disabled(i < 0 || i >= len(rows)).OnClick(func() {
 						o := rows[i]
 						r.V, o.V = o.V, r.V
 						r.Why, o.Why = o.Why, r.Why
@@ -91,7 +91,7 @@ func (a *app) pairList(rows []*pairRow, back func()) {
 						rev.Set(rev.Peek() + 1)
 					})
 				}
-				ui.Button("⇄").Style(s.Width(35), s.Padding(4, 0), s.TextColor(s.Palette.Text), s.FontSize(16)).OnClick(func() { r.V["TITLE"], r.V["ARTIST"] = r.V["ARTIST"], r.V["TITLE"]; rev.Set(rev.Peek() + 1) })
+				ui.Button("⇄").Style(s.Width(35), s.Padding(4, 0), s.TextColor(s.Palette.Text), scaledFont(16)).OnClick(func() { r.V["TITLE"], r.V["ARTIST"] = r.V["ARTIST"], r.V["TITLE"]; rev.Set(rev.Peek() + 1) })
 			})
 			ui.Text(func() string {
 				rev.Get()
@@ -130,7 +130,7 @@ func (a *app) pairList(rows []*pairRow, back func()) {
 		})
 		ui.Text("空值保留").Style(muted)
 		space()
-		ui.PrimaryButton("暂存勾选结果").OnClick(func() {
+		primaryAction("暂存勾选结果").OnClick(func() {
 			changes := map[*song]map[string]string{}
 			var items []*song
 			for _, r := range rows {
@@ -198,7 +198,7 @@ func (a *app) importText() {
 			ctx, cancel := context.WithCancel(context.Background())
 			ui.OnCleanup(cancel)
 			ui.TextArea(v).Disabled(working.Get).Style(input, s.Height(320))
-			ui.PrimaryButton("识别并配对").Disabled(working.Get).OnClick(func() {
+			primaryAction("识别并配对").Disabled(working.Get).OnClick(func() {
 				working.Set(true)
 				status.Set("正在识别曲目并配对…")
 				text := v.Peek()
@@ -431,7 +431,7 @@ func (a *app) online(mode string, instant bool) {
 				ui.Select(kind, []string{"标签", "封面", "歌词"}).OnChange(keyword).Disabled(busy.Get).Style(s.Width(92))
 				ui.Select(src, options).Disabled(busy.Get).Style(s.Width(133))
 				ui.TextInput(q).OnSubmit(start).Style(input, s.Width(0), s.Grow(1))
-				ui.PrimaryButton("搜索").OnClick(start).Disabled(busy.Get)
+				primaryAction("搜索").OnClick(start).Disabled(busy.Get)
 
 			})
 			ui.Row().Style(row).Children(func() {
@@ -542,7 +542,7 @@ func (a *app) online(mode string, instant bool) {
 					}()
 				})
 				ui.Button("封面应用全部").Disabled(func() bool { return pic.Get() == "" }).OnClick(func() { a.change(items, func(t *song) { t.Pic = pic.Peek() }); a.close() })
-				ui.PrimaryButton(func() string { return "暂存" + kind.Get() }).Disabled(func() bool {
+				primaryAction(func() string { return "暂存" + kind.Get() }).Disabled(func() bool {
 					return pick.Get() == nil || kind.Get() == "封面" && pic.Get() == "" || kind.Get() == "歌词" && lrc.Get() == ""
 				}).OnClick(func() {
 					r := pick.Peek()

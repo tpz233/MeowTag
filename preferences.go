@@ -96,7 +96,7 @@ func (a *app) sources() {
 		ui.Row().Style(row, s.Padding(10, 0)).Children(func() {
 			space()
 			ui.Button("取消").OnClick(a.close)
-			ui.PrimaryButton("保存设置").OnClick(func() {
+			primaryAction("保存设置").OnClick(func() {
 				for i, group := range selects {
 					for k, v := range group {
 						draft.Defaults[i][k] = v.Peek()

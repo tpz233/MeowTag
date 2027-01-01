@@ -69,6 +69,7 @@ type splitState struct {
 	second                bool
 	gap                   float32
 	gapSet                bool
+	dividerColor          style.Color
 	handle                float32
 	collapsed             bool
 	lim                   SplitLimits
@@ -189,6 +190,13 @@ func (s *splitState) hide(c *Context) {
 	el(s.div).Hidden(s.collapsed)
 }
 
+// DividerColor sets the resting line color in a split gap.
+// Hover and drag still use the full theme accent.
+func (sp *SplitElement) DividerColor(c style.Color) *SplitElement {
+	sp.s.dividerColor = c
+	return sp
+}
+
 // Gap spaces the two panes apart by v DIPs without drawing the 1 DIP line
 // between them, as two cards side by side: Gap(0) puts them flush with no
 // line, and a positive v leaves that room between them, where the handle
@@ -273,16 +281,18 @@ func split(c *Context, size *Signal[float32], first, second func(), vertical, pe
 	// It sizes its panes in the room it is given, as it is laid out.
 	e.x(el.id).widget = s
 	el.DrawOver(func(p *Painter, r Rect) {
-		if s.gapSet && s.lineShown() {
-			// The line along the middle of the gap while held, over the
-			// panes where there is none.
+		if s.gapSet && !s.collapsed && (s.dividerColor.IsSet() || s.lineShown()) {
+			color := s.dividerColor
+			if s.lineShown() {
+				color = style.Palette.Accent
+			}
 			d, b := e.absRect(s.div), e.absRect(s.box)
 			d.X, d.Y = r.X+d.X-b.X, r.Y+d.Y-b.Y
 			line := Rect{d.X + (d.W-1)/2, d.Y, 1, d.H}
 			if vertical {
 				line = Rect{d.X, d.Y + (d.H-1)/2, d.W, 1}
 			}
-			p.Fill(line, style.Palette.Accent, 0)
+			p.Fill(line, color, 0)
 		}
 	})
 	el.Children(func() {

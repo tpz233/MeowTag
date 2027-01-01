@@ -548,7 +548,7 @@ func (f *finder) view() {
 				ui.Select(f.sources[i], options).Disabled(f.busy.Get).Style(s.Width(132))
 			}
 			space()
-			ui.PrimaryButton("开始搜索").OnClick(func() { f.search(false) }).Disabled(f.busy.Get)
+			primaryAction("开始搜索").OnClick(func() { f.search(false) }).Disabled(f.busy.Get)
 			ui.Button("重试失败来源").OnClick(func() { f.search(true) }).Disabled(f.busy.Get)
 		})
 		ui.Row().Style(row).Children(func() {
@@ -582,7 +582,7 @@ func (f *finder) view() {
 			ui.Button("预览").OnClick(f.inspect).Disabled(f.busy.Get)
 			ui.Button("停止").Disabled(func() bool { return !f.busy.Get() }).OnClick(func() { f.end(); f.status.Set("已停止，保留已返回的结果") })
 			space()
-			ui.PrimaryButton("全部写入").Disabled(f.busy.Get).OnClick(func() {
+			primaryAction("全部写入").Disabled(f.busy.Get).OnClick(func() {
 				if f.criteria == "" || f.signature() != f.criteria {
 					f.status.Set("请先按当前条件搜索")
 					return
@@ -602,7 +602,7 @@ func (f *finder) view() {
 				}
 			})
 			for k, n := range purposes {
-				ui.PrimaryButton("应用" + n).Disabled(func() bool { return f.busy.Get() || f.sources[k].Get() == "不匹配" }).OnClick(func() { f.apply(k) })
+				primaryAction("应用" + n).Disabled(func() bool { return f.busy.Get() || f.sources[k].Get() == "不匹配" }).OnClick(func() { f.apply(k) })
 			}
 		})
 	})
@@ -699,7 +699,7 @@ func (f *finder) table() {
 					col = accent
 				}
 				for i := 1; i < len(values); i++ {
-					ui.Text(values[i]).Style(japanese(values[i]), width(i), line, s.FontSize(12), s.TextColor(col))
+					ui.Text(values[i]).Style(japanese(values[i]), width(i), line, scaledFont(12), s.TextColor(col))
 				}
 			})
 		})

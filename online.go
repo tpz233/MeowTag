@@ -84,7 +84,7 @@ func fetch(ctx context.Context, u string) ([]byte, error) {
 	if e != nil {
 		return nil, e
 	}
-	req.Header.Set("User-Agent", "MeowTag/1.6.0 (https://github.com/tpz233/MeowTag)")
+	req.Header.Set("User-Agent", "MeowTag/1.6.1 (https://github.com/tpz233/MeowTag)")
 	r, e := client.Do(req)
 	if e != nil {
 		return nil, e

@@ -581,6 +581,7 @@ type engine struct {
 	// zoom is the content's zoom and the window's own size (zoom.go), nil
 	// until the view zooms. Size and Scale make their signals on first read.
 	zoom     *zoomState
+	ctrlZoom func(dy, scale float64)
 	sizeSig  windowSignal[Size]
 	scaleSig windowSignal[float32]
 	// themeSig, prefsSig, zoomSig, localeSig, modsSig and dirSig are what

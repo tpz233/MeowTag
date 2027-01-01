@@ -65,6 +65,9 @@ type sideView interface {
 func (v *virtual[T, K]) sideView() (float32, bool) { return v.w, v.e.rtlAt(v.id) }
 
 func (v *virtual[T, K]) sideMoved() {
+	if f := v.e.ext[v.id].scroll.horizontalFade(); f != nil && v.e.barDrag.id != v.id {
+		f.until = v.e.time().Add(barFlashHold)
+	}
 	v.e.flashBars(v.id)
 	v.e.mark(v.id, dirtyWindow|dirtyPaint|dirtyAccess)
 }

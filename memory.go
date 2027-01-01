@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"runtime"
 	"runtime/debug"
 	"runtime/metrics"
 	"sync/atomic"
@@ -15,8 +16,15 @@ func configureMemory() {
 	if _, set := os.LookupEnv("MYGO_GPU"); !set {
 		os.Setenv("MYGO_GPU", "0")
 	}
+	// Limit per-worker raster scratch and GC overhead on many-core CPUs.
+	if _, set := os.LookupEnv("GOMAXPROCS"); !set && runtime.GOMAXPROCS(0) > 8 {
+		runtime.GOMAXPROCS(8)
+	}
 	if _, set := os.LookupEnv("GOGC"); !set {
-		debug.SetGCPercent(30)
+		debug.SetGCPercent(22)
+	}
+	if _, set := os.LookupEnv("GOMEMLIMIT"); !set {
+		debug.SetMemoryLimit(20 << 20)
 	}
 	var running atomic.Bool
 	var last time.Time
@@ -30,7 +38,7 @@ func configureMemory() {
 		used := samples[0].Value.Uint64() + samples[1].Value.Uint64()
 		// Ignore small hover repaints. Large frame copies and image decodes may
 		// otherwise remain resident until the next burst of allocations.
-		if used < baseline+(4<<20) {
+		if used < baseline+(2<<20) {
 			return
 		}
 		last = time.Now()

@@ -14,18 +14,26 @@ import (
 )
 
 type prefs struct {
-	RenamePattern string
-	Scheme, Speed int
-	Auto          bool
-	Pane          float32
-	Dark          bool
-	Layout        ui.TableLayout
-	Enabled       [6]bool
-	Defaults      [2][3]string
-	Guide         bool
+	CoverBackground             bool
+	Brightness, Blur            int // active mode, compatible with 1.6.1 settings
+	OtherBrightness, OtherBlur  int
+	ControlOpacity              int
+	FontSize, PageZoom          int
+	Visibility, OtherVisibility int
+	AutoContrast                bool
+	Gradient                    bool
+	RenamePattern               string
+	Scheme, Speed               int
+	Auto                        bool
+	Pane                        float32
+	Dark                        bool
+	Layout                      ui.TableLayout
+	Enabled                     [6]bool
+	Defaults                    [2][3]string
+	Guide                       bool
 }
 
-var cfg = prefs{Enabled: [6]bool{true, true, true, true, true, true}, Guide: true}
+var cfg = prefs{FontSize: 14, PageZoom: 100, Visibility: 55, OtherVisibility: 55, AutoContrast: true, ControlOpacity: 30, Brightness: 32, Blur: 32, Enabled: [6]bool{true, true, true, true, true, true}, Guide: true}
 var settings string
 
 func persist() {
@@ -50,6 +58,9 @@ func (a *app) commit() {
 }
 
 type app struct {
+	cover                    *ui.Bitmap
+	backdrop                 backgroundFade
+	regions                  corners
 	wide                     bool
 	diagnosis                *ui.Signal[string]
 	diagnosing               bool

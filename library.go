@@ -108,9 +108,17 @@ func bitmap(x string) *ui.Bitmap {
 	return bitmapBytes(b)
 }
 func bitmapBytes(b []byte) *ui.Bitmap {
-	c, _, e := image.DecodeConfig(bytes.NewReader(b))
+	c, format, e := image.DecodeConfig(bytes.NewReader(b))
 	if e != nil || c.Height <= 0 || c.Width > 36000000/c.Height {
 		return nil
+	}
+	// Keep oriented JPEGs on MyGo's EXIF-aware path.
+	if side := max(c.Width, c.Height); format == "jpeg" && side > 840 && !bytes.Contains(b, []byte("Exif\x00\x00")) {
+		w, h := max(1, c.Width*420/side), max(1, c.Height*420/side)
+		im := image.NewRGBA(image.Rect(0, 0, w, h))
+		if jpegPreview(b, im.Pix, w, h) {
+			return ui.NewBitmap(im)
+		}
 	}
 	bm, _ := ui.DecodeBitmapScaled(b, 420)
 	return bm

@@ -10,6 +10,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"fmt"
 	"math"
 	"time"
 )
@@ -25,13 +26,20 @@ func speed() float64 { return []float64{1, .58, 1.75, 0}[cfg.Speed] }
 
 var motionRevision = ui.NewSignal(0)
 
+func motionDuration() time.Duration {
+	if speed() == 0 {
+		return 0
+	}
+	return time.Duration(float64(230*time.Millisecond) / speed())
+}
+
 func motion() s.Attr {
 	return s.Dynamic(func() s.Attr {
 		motionRevision.Get()
 		if speed() == 0 {
 			return s.Of()
 		}
-		return s.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: time.Duration(float64(230*time.Millisecond) / speed())}, Opacity: true, Pose: true}), s.Enter(s.Opacity(0), s.Y(6)), s.Exit(s.Opacity(0), s.Y(-4)))
+		return s.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: motionDuration()}, Opacity: true, Pose: true}), s.Enter(s.Opacity(0), s.Y(6)), s.Exit(s.Opacity(0), s.Y(-4)))
 	})
 }
 
@@ -54,14 +62,30 @@ func (a *app) recolor() {
 	th := ui.LightTheme()
 	base := s.Hex("#f1f4f8")
 	face := s.Hex("#ffffff")
-	hint := s.Hex("#f9fafc")
+	hint := s.Hex("#ededed")
 	fg := s.Hex("#182333")
 	if cfg.Dark {
 		th = ui.DarkTheme()
 		base = s.Hex("#10131a")
 		face = s.Hex("#1b212c")
-		hint = s.Hex("#252b35")
+		hint = s.Hex("#303030")
 		fg = s.Hex("#f2f6fc")
+	}
+	if cfg.CoverBackground && a.cover != nil {
+		level := float32(cfg.Brightness) / 100
+		if cfg.Dark {
+			face = s.Hex("#11151e").Mix(face, level)
+			hint = s.Hex("#202020").Mix(s.Hex("#444444"), level)
+			if cfg.AutoContrast {
+				fg = fg.Mix(s.Hex("#ffffff"), level)
+			}
+		} else {
+			face = s.Hex("#babfc7").Mix(face, level)
+			hint = s.Hex("#b4b4b4").Mix(s.Hex("#fafafa"), level)
+			if cfg.AutoContrast {
+				fg = fg.Mix(s.Hex("#050811"), 1-level)
+			}
+		}
 	}
 	ac := color
 	for i := 0; i < 16; i++ {
@@ -72,22 +96,42 @@ func (a *app) recolor() {
 		ac = ac.Mix(fg, .12)
 	}
 	th = th.WithAccent(ac)
+	th.InactiveAccent = s.Color{}
 	if contrast(ac) > .18 {
 		th.AccentText = s.Hex("#10141b")
 	} else {
 		th.AccentText = s.Hex("#ffffff")
 	}
-	th.Background = base.Mix(color, .095)
-	th.Surface = hint.Mix(color, .065)
-	th.SurfaceHover = face.Mix(color, .18)
-	th.SurfacePressed = face.Mix(color, .29)
+	th.Background = base.Mix(color, .12)
+	if cfg.Auto && a.tint.IsSet() {
+		th.Background = ground(color, cfg.Dark)
+	}
+	c := th.Background
+	target := corners{c, c, c, c}
+	if cfg.Gradient && a.tint.IsSet() {
+		for i, v := range a.regions {
+			if !v.IsSet() {
+				v = a.tint
+			}
+			target[i] = ground(v, cfg.Dark)
+		}
+	}
+	a.backdrop.set(target, a.cover, a.ctx.Now())
+	opacity := float32(cfg.ControlOpacity) / 100
+	th.Surface = hint.Alpha(opacity)
+	th.SurfaceHover = face.Mix(color, .18).Alpha(opacity)
+	th.SurfacePressed = face.Mix(color, .29).Alpha(opacity)
 	th.Border = face.Mix(fg, .18)
 	th.Text = fg
 	th.TextMuted = face.Mix(fg, .73)
+	if cfg.AutoContrast && cfg.CoverBackground && a.cover != nil {
+		th.TextMuted = face.Mix(fg, .9)
+	}
 	th.Focus = ac
 	th.InverseText = face.Mix(color, .04)
 	th.MenuHighlight = face.Mix(color, .22)
 	th.MenuHighlightText = fg
+	th.FontSize = float32(cfg.FontSize)
 	a.ctx.SetTheme(th)
 }
 func (a *app) themePanel() {
@@ -110,7 +154,87 @@ func (a *app) themePanel() {
 		})
 		auto := ui.NewSignal(cfg.Auto)
 		ui.Checkbox(auto, "从封面动态取色    ·    同步背景、面板、控件、选中行和强调色").OnChange(func() { cfg.Auto = auto.Peek(); a.recolor(); persist() })
-		ui.Text("取消选择、无封面或封面不同时，保留最近一次取色。").Style(muted)
+		gradient := ui.NewSignal(cfg.Gradient)
+		photo := ui.NewSignal(cfg.CoverBackground)
+		ui.Checkbox(gradient, "渐变底色").OnChange(func() {
+			cfg.Gradient = gradient.Peek()
+			if cfg.Gradient {
+				cfg.CoverBackground = false
+				photo.Set(false)
+			}
+			a.recolor()
+			persist()
+		})
+		ui.Checkbox(photo, "以封面为背景").OnChange(func() {
+			cfg.CoverBackground = photo.Peek()
+			if cfg.CoverBackground {
+				cfg.Gradient = false
+				gradient.Set(false)
+			}
+			a.recolor()
+			persist()
+		})
+		var saveLater func()
+		ui.OnCleanup(func() {
+			if saveLater != nil {
+				saveLater()
+				persist()
+			}
+		})
+		slider := func(label string, field *int, lo, hi float64) {
+			control := field == &cfg.ControlOpacity
+			font := field == &cfg.FontSize
+			value := ui.NewSignal(float64(*field))
+			ui.Row().Style(row, s.Padding(0, 6)).Children(func() {
+				ui.Text(label).Style(s.Width(110))
+				if control {
+					ui.Text("透明").Style(muted)
+				}
+				ui.StepSlider(value, lo, hi, 1).Label(label).Disabled(func() bool { return !control && !font && !photo.Get() }).Style(s.Grow(1), s.Width(0))
+				if control {
+					ui.Text("不透明").Style(muted)
+				}
+				ui.Text(func() string {
+					if font {
+						return fmt.Sprintf("%.0f", value.Get())
+					}
+					return fmt.Sprintf("%.0f%%", value.Get())
+				}).Style(s.Width(45))
+			})
+			ui.Effect(func() {
+				v := int(value.Get())
+				if *field == v {
+					return
+				}
+				*field = v
+				if font {
+					fontDIP.Set(float32(v))
+				}
+				if font || control || field == &cfg.Brightness {
+					a.recolor()
+				} else {
+					a.backdrop.set(a.backdrop.colors, a.cover, a.ctx.Now())
+				}
+				if saveLater != nil {
+					saveLater()
+				}
+				saveLater = a.ctx.After(250*time.Millisecond, persist)
+			})
+		}
+		ui.Dynamic(func() {
+			dark := a.dark.Get()
+			mode := "浅色"
+			if dark {
+				mode = "深色"
+			}
+			slider(mode+"页面亮度", &cfg.Brightness, 5, 100)
+			slider("封面可见度", &cfg.Visibility, 0, 100)
+			slider(mode+"模糊度", &cfg.Blur, 0, 100)
+		})
+		slider("控件透明度", &cfg.ControlOpacity, 0, 100)
+		slider("字体大小", &cfg.FontSize, 11, 18)
+		protect := ui.NewSignal(cfg.AutoContrast)
+		ui.Checkbox(protect, "自动优化文字对比度").Disabled(func() bool { return !photo.Get() }).OnChange(func() { cfg.AutoContrast = protect.Peek(); a.recolor(); persist() })
 		ui.Row().Style(row).Children(func() {
 			ui.Text("动画速度")
 			v := ui.NewSignal(speeds[cfg.Speed])
@@ -120,12 +244,13 @@ func (a *app) themePanel() {
 						cfg.Speed = i
 					}
 				}
-				a.ctx.SetAnimationsEnabled(cfg.Speed != 3)
+				a.recolor()
 				motionRevision.Set(motionRevision.Peek() + 1)
 				persist()
 			})
 			ui.Dynamic(func() { v.Get(); wave(false) })
 			space()
+			ui.Button(func() string { return fmt.Sprintf("缩放 %.0f%% · 重置", a.ctx.Zoom()*100) }).Label("重置页面缩放").OnClick(func() { a.setPageZoom(100) })
 			ui.Button("恢复默认分栏").OnClick(func() { a.pane.Set(285) })
 			ui.Button(func() string {
 				if a.dark.Get() {
@@ -164,49 +289,23 @@ func commonArt(refs []artRef, stop <-chan struct{}) (string, bool) {
 	}
 	return first, false
 }
-func colorOf(im *ui.Bitmap) s.Color {
-	type bin struct{ n, r, g, b, score int }
-	var bins [512]bin
-	im.SampleRGBA(60, func(rr, gg, bb, aa uint8) {
-		if aa < 156 {
-			return
-		}
-		r, g, b := int(rr), int(gg), int(bb)
-		idx := (r>>5)*64 + (g>>5)*8 + (b >> 5)
-		p := &bins[idx]
-		p.n++
-		p.r += r
-		p.g += g
-		p.b += b
-		p.score += 8 + max(r, g, b) - min(r, g, b)
-	})
-	best := bin{}
-	for _, b := range bins {
-		if b.score > best.score {
-			best = b
-		}
-	}
-	if best.n == 0 {
-		return s.Color{}
-	}
-	return s.RGB(uint8(best.r/best.n), uint8(best.g/best.n), uint8(best.b/best.n))
-}
+func colorOf(im *ui.Bitmap) s.Color { return extractPalette(im).Color }
 
 // Keep only two scaled previews per panel. Never retain the full album art.
 type previewEntry struct {
 	key   [32]byte
 	image *ui.Bitmap
-	tint  s.Color
+	tint  coverPalette
 }
 type previewCache struct {
 	mu      sync.Mutex
 	entries [2]previewEntry
 }
 
-func (p *previewCache) get(x string) (*ui.Bitmap, s.Color) {
+func (p *previewCache) get(x string) (*ui.Bitmap, coverPalette) {
 	b, err := base64.StdEncoding.DecodeString(x)
 	if err != nil {
-		return nil, s.Color{}
+		return nil, coverPalette{}
 	}
 	key := sha256.Sum256(b)
 	p.mu.Lock()
@@ -219,9 +318,9 @@ func (p *previewCache) get(x string) (*ui.Bitmap, s.Color) {
 	}
 	im := bitmapBytes(b)
 	if im == nil {
-		return nil, s.Color{}
+		return nil, coverPalette{}
 	}
-	tint := colorOf(im)
+	tint := extractPalette(im)
 	p.entries[1] = p.entries[0]
 	p.entries[0] = previewEntry{key, im, tint}
 	return im, tint
@@ -268,7 +367,7 @@ func (a *app) art() {
 			defer func() { <-coverSlots }()
 			x, m := commonArt(refs, done)
 			var bm *ui.Bitmap
-			var tint s.Color
+			var tint coverPalette
 			if x != "" {
 				bm, tint = cache.get(x)
 			}
@@ -285,9 +384,10 @@ func (a *app) art() {
 				}
 				img.Set(bm)
 				mixed.Set(m)
-				if tint.IsSet() && a.tint != tint {
-					a.tint = tint
-					if cfg.Auto {
+				if tint.IsSet() && (a.cover != bm || a.tint != tint.Color || a.regions != tint.regions) {
+					a.cover = bm
+					a.tint, a.regions = tint.Color, tint.regions
+					if cfg.Auto || cfg.Gradient || cfg.CoverBackground {
 						a.recolor()
 					}
 				}
@@ -298,7 +398,7 @@ func (a *app) art() {
 		if b := img.Get(); b != nil {
 			im := ui.Image(b).Style(s.Width(s.Fill), s.Height(s.Fill))
 			if first && speed() > 0 {
-				im.Style(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: time.Duration(float64(230*time.Millisecond) / speed())}, Opacity: true}), s.Enter(s.Opacity(0)))
+				im.Style(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: motionDuration()}, Opacity: true}), s.Enter(s.Opacity(0)))
 			}
 			first = false
 		} else if mixed.Get() {
@@ -307,4 +407,9 @@ func (a *app) art() {
 			ui.Image(logo).Style(s.Width(88), s.Height(88))
 		}
 	})
+}
+
+// Preserve emphasis without forcing an opaque fill over the artwork.
+func primaryAction[V ui.StringValue](label V) ui.Element {
+	return ui.Button(label).Style(s.BorderColor(accent), s.Padding(5, 13), s.FontWeight(s.Semibold))
 }

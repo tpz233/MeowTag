@@ -534,6 +534,11 @@ func orient(img *scene.Image, o int) *scene.Image {
 // SampleRGBA visits a sparse grid of premultiplied pixels before the bitmap
 // is handed to a renderer. MeowTag uses this to avoid decoding the cover twice.
 func (b *Bitmap) SampleRGBA(grid int, visit func(r, g, b, a uint8)) {
+	b.SampleRegions(grid, func(_ int, r, g, bl, a uint8) { visit(r, g, bl, a) })
+}
+
+// SampleRegions also reports the quadrant, in reading order.
+func (b *Bitmap) SampleRegions(grid int, visit func(region int, r, g, b, a uint8)) {
 	if b == nil || b.img == nil || grid < 1 {
 		return
 	}
@@ -544,7 +549,7 @@ func (b *Bitmap) SampleRGBA(grid int, visit func(r, g, b, a uint8)) {
 	for y := 0; y < im.H; y += max(1, im.H/grid) {
 		for x := 0; x < im.W; x += max(1, im.W/grid) {
 			p := im.Pix[4*(y*im.W+x):]
-			visit(p[0], p[1], p[2], p[3])
+			visit(2*(2*y/im.H)+2*x/im.W, p[0], p[1], p[2], p[3])
 		}
 	}
 }
